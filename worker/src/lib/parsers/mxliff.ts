@@ -68,6 +68,12 @@ function walkMxliff(nodes: unknown[], result: ParsedSegment[]) {
         let targetText: string | null = null
         const metadata = extractMqMetadata(attrs)
 
+        // Locking signals: standard translate="no" or memoQ mq:locked="true"
+        const locked =
+          attrs['@_translate'] === 'no' ||
+          attrs['@_mq:locked'] === 'true' ||
+          attrs['@_m:locked'] === 'true'
+
         if (Array.isArray(children)) {
           for (const child of children) {
             if (typeof child !== 'object' || child === null) continue
@@ -82,6 +88,7 @@ function walkMxliff(nodes: unknown[], result: ParsedSegment[]) {
             xliff_id: attrs['@_id'] ?? null,
             source_text: sourceText,
             target_text: targetText,
+            locked,
             metadata: Object.keys(metadata).length > 0 ? metadata : null,
           })
         }

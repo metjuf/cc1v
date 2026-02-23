@@ -156,12 +156,9 @@ exportRouter.get('/jobs/:id/export', async (c) => {
   const exportedContent = builder.build(parsed) as string
 
   const filename = job.file_name
-  return new Response(exportedContent, {
-    headers: {
-      'Content-Type': 'application/xml; charset=utf-8',
-      'Content-Disposition': `attachment; filename="${filename}"`,
-    },
-  })
+  c.header('Content-Type', 'application/xml; charset=utf-8')
+  c.header('Content-Disposition', `attachment; filename="${encodeURIComponent(filename)}"`)
+  return c.body(exportedContent)
 })
 
 export default exportRouter

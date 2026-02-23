@@ -4,6 +4,7 @@ export interface ParsedSegment {
   xliff_id: string | null
   source_text: string
   target_text: string | null
+  locked: boolean
   metadata: Record<string, unknown> | null
 }
 
@@ -65,6 +66,11 @@ function walkXliff12(nodes: unknown[], result: ParsedSegment[]) {
         let sourceText = ''
         let targetText: string | null = null
 
+        // Locking signals on trans-unit level
+        let locked =
+          attrs['@_translate'] === 'no' ||
+          attrs['@_locked'] === 'yes'
+
         if (Array.isArray(children)) {
           for (const child of children) {
             if (typeof child !== 'object' || child === null) continue
@@ -73,6 +79,10 @@ function walkXliff12(nodes: unknown[], result: ParsedSegment[]) {
               sourceText = extractText(childObj['source'])
             }
             if ('target' in childObj) {
+              // Locking signals on target state
+              const targetAttrs = (childObj[':@'] as Record<string, string>) ?? {}
+              const state = targetAttrs['@_state'] ?? ''
+              if (state === 'final' || state === 'signed-off') locked = true
               targetText = extractText(childObj['target']) || null
             }
           }
@@ -83,6 +93,7 @@ function walkXliff12(nodes: unknown[], result: ParsedSegment[]) {
             xliff_id: attrs['@_id'] ?? null,
             source_text: sourceText,
             target_text: targetText,
+            locked,
             metadata: null,
           })
         }

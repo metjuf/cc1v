@@ -62,11 +62,15 @@ segments.patch('/segments/:id', async (c) => {
   if (!(await isMember(c.env.DB, segment.project_id, userId))) {
     return c.json({ error: 'Forbidden' }, 403)
   }
-  if (segment.status === 'locked') {
-    return c.json({ error: 'Segment is locked' }, 400)
-  }
-
   const body = await c.req.json<{ target_text?: string; status?: string }>()
+
+  // Locked segments can only be unlocked by explicitly passing a non-locked status
+  if (segment.status === 'locked') {
+    const allowedUnlock = body.status && body.status !== 'locked'
+    if (!allowedUnlock) {
+      return c.json({ error: 'Segment is locked' }, 400)
+    }
+  }
 
   let newStatus = segment.status
   if (body.status && ['untranslated', 'draft', 'confirmed', 'locked'].includes(body.status)) {

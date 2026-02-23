@@ -60,6 +60,51 @@ export function SegmentRow({ segment, onUpdate, isActive, onActivate, highlightQ
     }
   }
 
+  async function unconfirm() {
+    setSaveState('saving')
+    try {
+      const updated = await apiFetch<Segment>(`/segments/${segment.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ target_text: localTarget, status: 'draft' }),
+      })
+      onUpdate(segment.id, { target_text: updated.target_text, status: updated.status })
+      setSaveState('saved')
+      setTimeout(() => setSaveState('idle'), 1500)
+    } catch {
+      setSaveState('error')
+    }
+  }
+
+  async function unlock() {
+    setSaveState('saving')
+    try {
+      const updated = await apiFetch<Segment>(`/segments/${segment.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status: 'draft' }),
+      })
+      onUpdate(segment.id, { target_text: updated.target_text, status: updated.status })
+      setSaveState('saved')
+      setTimeout(() => setSaveState('idle'), 1500)
+    } catch {
+      setSaveState('error')
+    }
+  }
+
+  async function lock() {
+    setSaveState('saving')
+    try {
+      const updated = await apiFetch<Segment>(`/segments/${segment.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ target_text: localTarget, status: 'locked' }),
+      })
+      onUpdate(segment.id, { target_text: updated.target_text, status: updated.status })
+      setSaveState('saved')
+      setTimeout(() => setSaveState('idle'), 1500)
+    } catch {
+      setSaveState('error')
+    }
+  }
+
   function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === 'Tab') {
       e.preventDefault()
@@ -151,23 +196,42 @@ export function SegmentRow({ segment, onUpdate, isActive, onActivate, highlightQ
         )}
       </td>
 
-      {/* Confirm button */}
-      <td className="w-16 px-2 py-2 align-top">
-        {!isLocked && segment.status !== 'confirmed' && localTarget.trim() && (
+      {/* Status actions */}
+      <td className="w-36 px-2 py-2 align-top">
+        {isLocked ? (
           <button
-            onClick={(e) => {
-              e.stopPropagation()
-              save(localTarget, true)
-            }}
-            title="Confirm (Ctrl+Enter)"
-            className="hidden rounded px-1.5 py-0.5 text-xs font-medium text-green-600 hover:bg-green-50 dark:hover:bg-green-950/40 group-hover:block"
+            onClick={(e) => { e.stopPropagation(); unlock() }}
+            title="Click to unlock"
+            className="whitespace-nowrap rounded px-2 py-0.5 text-[11px] font-medium text-muted-foreground ring-1 ring-inset ring-border transition-colors hover:text-foreground"
           >
-            ✓
+            Locked
           </button>
-        )}
-        {segment.status === 'confirmed' && (
-          <span className="text-xs text-green-600">✓</span>
-        )}
+        ) : segment.status === 'confirmed' ? (
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={(e) => { e.stopPropagation(); unconfirm() }}
+              title="Revert to draft"
+              className="whitespace-nowrap rounded bg-green-500/10 px-2 py-0.5 text-[11px] font-medium text-green-600 ring-1 ring-inset ring-green-500/30 transition-colors hover:bg-green-500/20 dark:text-green-400 dark:ring-green-500/25"
+            >
+              ✓ Confirmed
+            </button>
+            <button
+              onClick={(e) => { e.stopPropagation(); lock() }}
+              title="Lock segment"
+              className="whitespace-nowrap rounded px-2 py-0.5 text-[11px] font-medium text-muted-foreground ring-1 ring-inset ring-border transition-colors hover:text-foreground"
+            >
+              Lock
+            </button>
+          </div>
+        ) : localTarget.trim() ? (
+          <button
+            onClick={(e) => { e.stopPropagation(); save(localTarget, true) }}
+            title="Confirm (Ctrl+Enter)"
+            className="whitespace-nowrap rounded px-2 py-0.5 text-[11px] font-medium text-green-600 ring-1 ring-inset ring-green-600/40 transition-colors hover:bg-green-500/10 dark:text-green-400 dark:ring-green-500/30"
+          >
+            ✓ Confirm
+          </button>
+        ) : null}
       </td>
     </tr>
   )

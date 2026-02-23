@@ -8,7 +8,10 @@
       "Bash(cd /Users/metjuf/Documents/GitHub/cc1v/frontend && npm run build 2>&1)",
       "Bash(cd /Users/metjuf/Documents/GitHub/cc1v/worker && npx tsc --noEmit 2>&1)",
       "Bash(wrangler d1:*)",
-      "Bash(npx tsc:*)"
+      "Bash(npx tsc:*)",
+      "WebFetch(domain:sparrow.cloudflare.com)",
+      "Bash(sqlite3:*)",
+      "Bash(node:*)"
     ]
   },
   "sandbox": {

@@ -48,3 +48,16 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
   const res = await authFetch(path, options)
   return res.json() as Promise<T>
 }
+
+export async function downloadJob(jobId: string, fileName: string, confirmedOnly: boolean): Promise<void> {
+  const res = await authFetch(`/jobs/${jobId}/export?confirmed_only=${confirmedOnly}`)
+  const blob = await res.blob()
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = fileName
+  document.body.appendChild(a)
+  a.click()
+  document.body.removeChild(a)
+  URL.revokeObjectURL(url)
+}

@@ -76,15 +76,21 @@ jobs.post('/projects/:projectId/jobs', async (c) => {
     const statements = batch.map((seg, batchIdx) => {
       const segId = generateId()
       const segIndex = i + batchIdx
+      const initialStatus = seg.locked
+        ? 'locked'
+        : seg.target_text?.trim()
+          ? 'draft'
+          : 'untranslated'
       return c.env.DB.prepare(
         `INSERT INTO segments (id, job_id, segment_index, source_text, target_text, status, xliff_id, metadata)
-         VALUES (?, ?, ?, ?, ?, 'untranslated', ?, ?)`
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
       ).bind(
         segId,
         jobId,
         segIndex,
         seg.source_text,
         seg.target_text ?? null,
+        initialStatus,
         seg.xliff_id ?? null,
         seg.metadata ? JSON.stringify(seg.metadata) : null
       )
@@ -92,8 +98,8 @@ jobs.post('/projects/:projectId/jobs', async (c) => {
     await c.env.DB.batch(statements)
   }
 
-  // If file had existing translations, update translated_count
-  const translatedCount = segments.filter((s) => s.target_text?.trim()).length
+  // Update translated_count (locked + draft segments count as translated)
+  const translatedCount = segments.filter((s) => s.locked || s.target_text?.trim()).length
   if (translatedCount > 0) {
     await c.env.DB.prepare(
       `UPDATE jobs SET translated_count = ?,
@@ -102,16 +108,44 @@ jobs.post('/projects/:projectId/jobs', async (c) => {
     )
       .bind(translatedCount, translatedCount, jobId)
       .run()
-    // Also set segment statuses for pre-translated segments
-    await c.env.DB.prepare(
-      `UPDATE segments SET status = 'draft' WHERE job_id = ? AND target_text IS NOT NULL AND target_text != ''`
-    )
-      .bind(jobId)
-      .run()
   }
 
   const job = await c.env.DB.prepare('SELECT * FROM jobs WHERE id = ?').bind(jobId).first()
   return c.json(job, 201)
+})
+
+// POST /jobs/:id/dummy-translate
+jobs.post('/jobs/:id/dummy-translate', async (c) => {
+  const userId = c.get('userId')
+  const jobId = c.req.param('id')
+
+  const job = await c.env.DB.prepare(
+    'SELECT j.*, p.owner_id FROM jobs j JOIN projects p ON p.id = j.project_id WHERE j.id = ?'
+  )
+    .bind(jobId)
+    .first<{ id: string; project_id: string; segment_count: number }>()
+
+  if (!job) return c.json({ error: 'Not found' }, 404)
+  if (!(await isMember(c.env.DB, job.project_id, userId))) {
+    return c.json({ error: 'Forbidden' }, 403)
+  }
+
+  // Set target_text = '[' + source_text + ']' for all segments in one query
+  await c.env.DB.prepare(
+    `UPDATE segments SET target_text = '[' || source_text || ']', status = 'draft' WHERE job_id = ?`
+  )
+    .bind(jobId)
+    .run()
+
+  // Update job counts and status
+  await c.env.DB.prepare(
+    `UPDATE jobs SET translated_count = segment_count, status = 'in_progress' WHERE id = ?`
+  )
+    .bind(jobId)
+    .run()
+
+  const updated = await c.env.DB.prepare('SELECT * FROM jobs WHERE id = ?').bind(jobId).first()
+  return c.json(updated)
 })
 
 // DELETE /jobs/:id

@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { Job, Segment, SegmentsResponse } from '@/types'
 import { apiFetch } from '@/lib/api'
 import { SegmentRow } from '@/components/editor/SegmentRow'
+import { SegmentSidebar } from '@/components/editor/SegmentSidebar'
 import { FilterBar } from '@/components/editor/FilterBar'
 import { FindReplace } from '@/components/editor/FindReplace'
 import { ExportButton } from '@/components/editor/ExportButton'
@@ -79,6 +80,7 @@ export default function JobEditor() {
   }
 
   const filteredSegments = filter === 'all' ? segments : segments.filter((s) => s.status === filter)
+  const activeSegment = segments.find((s) => s.id === activeSegmentId) ?? null
 
   if (loading) {
     return <div className="flex h-screen items-center justify-center text-muted-foreground">Loading...</div>
@@ -138,38 +140,46 @@ export default function JobEditor() {
         </div>
       )}
 
-      {/* Segments table */}
-      <div className="flex-1 overflow-auto">
-        <table className="w-full border-collapse text-sm">
-          <thead className="sticky top-0 bg-muted/90 backdrop-blur-sm z-10">
-            <tr>
-              <th className="w-10 px-3 py-2 text-right text-xs font-medium text-muted-foreground">#</th>
-              <th className="w-2"></th>
-              <th className="px-3 py-2 text-left text-xs font-medium text-muted-foreground w-1/2">Source</th>
-              <th className="px-3 py-2 text-left text-xs font-medium text-muted-foreground w-1/2">Target</th>
-              <th className="w-16"></th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredSegments.length === 0 ? (
+      {/* Main content: table + sidebar */}
+      <div className="flex flex-1 overflow-hidden">
+        {/* Segments table */}
+        <div className="flex-1 overflow-auto">
+          <table className="w-full border-collapse text-sm">
+            <thead className="sticky top-0 bg-muted/90 backdrop-blur-sm z-10">
               <tr>
-                <td colSpan={5} className="py-12 text-center text-muted-foreground">
-                  {filter === 'all' ? 'No segments' : `No segments with status "${filter}"`}
-                </td>
+                <th className="w-10 px-3 py-2 text-right text-xs font-medium text-muted-foreground">#</th>
+                <th className="w-2"></th>
+                <th className="px-3 py-2 text-left text-xs font-medium text-muted-foreground w-[45%]">Source</th>
+                <th className="px-3 py-2 text-left text-xs font-medium text-muted-foreground w-[45%]">Target</th>
+                <th className="w-36"></th>
               </tr>
-            ) : (
-              filteredSegments.map((seg) => (
-                <SegmentRow
-                  key={seg.id}
-                  segment={seg}
-                  onUpdate={handleSegmentUpdate}
-                  isActive={activeSegmentId === seg.id}
-                  onActivate={() => setActiveSegmentId(seg.id)}
-                />
-              ))
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {filteredSegments.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="py-12 text-center text-muted-foreground">
+                    {filter === 'all' ? 'No segments' : `No segments with status "${filter}"`}
+                  </td>
+                </tr>
+              ) : (
+                filteredSegments.map((seg) => (
+                  <SegmentRow
+                    key={seg.id}
+                    segment={seg}
+                    onUpdate={handleSegmentUpdate}
+                    isActive={activeSegmentId === seg.id}
+                    onActivate={() => setActiveSegmentId(seg.id)}
+                  />
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Sidebar */}
+        <aside className="w-72 flex-none border-l bg-card overflow-y-auto">
+          <SegmentSidebar segment={activeSegment} />
+        </aside>
       </div>
 
       {/* Pagination */}

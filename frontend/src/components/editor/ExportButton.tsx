@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { authFetch } from '@/lib/api'
+import { downloadJob } from '@/lib/api'
 
 interface Props {
   jobId: string
@@ -15,14 +15,7 @@ export function ExportButton({ jobId, fileName }: Props) {
     setError('')
     setLoading(true)
     try {
-      const res = await authFetch(`/jobs/${jobId}/export?confirmed_only=${confirmedOnly}`)
-      const blob = await res.blob()
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = fileName
-      a.click()
-      URL.revokeObjectURL(url)
+      await downloadJob(jobId, fileName, confirmedOnly)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Export failed')
     } finally {

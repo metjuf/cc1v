@@ -35,7 +35,7 @@ function extractText(node: unknown): string {
   return ''
 }
 
-function walkXliff20(nodes: unknown[], result: ParsedSegment[]) {
+function walkXliff20(nodes: unknown[], result: ParsedSegment[], parentLocked = false) {
   if (!Array.isArray(nodes)) return
 
   for (const node of nodes) {
@@ -47,12 +47,22 @@ function walkXliff20(nodes: unknown[], result: ParsedSegment[]) {
 
       const tagName = key.includes(':') ? key.split(':').pop()! : key
 
-      if (tagName === 'segment') {
+      if (tagName === 'unit') {
+        // Propagate translate="no" from unit down to all child segments
         const unitAttrs = (obj[':@'] as Record<string, string>) ?? {}
+        const unitLocked = unitAttrs['@_translate'] === 'no'
+        if (Array.isArray(obj[key])) {
+          walkXliff20(obj[key] as unknown[], result, parentLocked || unitLocked)
+        }
+      } else if (tagName === 'segment') {
+        const segAttrs = (obj[':@'] as Record<string, string>) ?? {}
+        const segState = segAttrs['@_state'] ?? ''
+        const locked = parentLocked || segState === 'final'
         const children = obj[key] as unknown[]
 
         let sourceText = ''
         let targetText: string | null = null
+        let xliffId: string | null = segAttrs['@_id'] ?? null
 
         if (Array.isArray(children)) {
           for (const child of children) {
@@ -65,15 +75,16 @@ function walkXliff20(nodes: unknown[], result: ParsedSegment[]) {
 
         if (sourceText.trim()) {
           result.push({
-            xliff_id: unitAttrs['@_id'] ?? null,
+            xliff_id: xliffId,
             source_text: sourceText,
             target_text: targetText,
+            locked,
             metadata: null,
           })
         }
       } else {
         if (Array.isArray(obj[key])) {
-          walkXliff20(obj[key] as unknown[], result)
+          walkXliff20(obj[key] as unknown[], result, parentLocked)
         }
       }
     }
