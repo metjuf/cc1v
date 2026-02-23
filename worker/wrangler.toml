@@ -1,0 +1,12 @@
+name = "tms-worker"
+main = "src/index.ts"
+compatibility_date = "2024-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "tms-db"
+database_id = "52ea9f06-d570-485b-8ee3-f66581d0e4fd"
+
+[[r2_buckets]]
+binding = "R2"
+bucket_name = "job-files"

@@ -1,0 +1,2 @@
+SUPABASE_JWT_SECRET=your-jwt-secret-from-supabase-dashboard
+ALLOWED_ORIGIN=http://localhost:5173
